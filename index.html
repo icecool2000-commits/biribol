@@ -393,12 +393,13 @@ try{ BiribolAnim.logo(document.getElementById("logo-anim"), "bm", { entrada:true
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, collection, collectionGroup, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, collection, collectionGroup, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, Timestamp, query, where } from "./contingencia.js";
 import { firebaseConfig, ADMIN_EMAILS } from "./config.js";
 import { montarTorneio } from "./torneio.js";
 import { montarAoVivo } from "./aovivo.js";
 import { montarDesempenho } from "./desempenho.js";
 import { criarElenco } from "./elenco.js";
+import { montarSeguranca } from "./seguranca.js";
 import { DOMINIO, entrarEditor, trocarSenha, criarEditor, ouvirEditores, ouvirSouEditor, removerEditor, usuarioDe, mudarPapel, nomePapel } from "./acesso.js";
 
 const app = initializeApp(firebaseConfig);
@@ -429,6 +430,13 @@ let atual = null, rkDia = "geral", rkPeriodo = "tudo", carregou = false;
 let meuNome = store.get("biribol-nome") || "";
 
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),3000); }
+// Backup, restauração, monitor e caixa de saída (seguranca.js + contingencia.js)
+const SEG = montarSeguranca({ db, app:"biribol", nome:"Biribol Mococa", cor:"#d81f2a", toast:m=>toast(m), botaoEm: document.querySelector("footer"),
+  papel: () => isAdmin ? "org" : isGestor ? "gestor" : isEditor ? "editor" : null, autor: () => user && user.email || "",
+  colecoes: [ { col:"treinos", rotulo:"Listas de treino", grupo:"presencas", restaura:"org" },
+              { col:"config", rotulo:"Configurações e elenco", restaura:"org" },
+              { col:"biribol_torneios", rotulo:"Torneios", sub:["jogos"], restaura:"editor" } ],
+  aoVivo: ["biribol"] });
 
 // Horas que a lista fica aberta antes do treino (abre quando o treino anterior começa)
 const ABRE = {2:57, 4:48, 0:63};
@@ -979,6 +987,7 @@ function atualizarAcesso(){
   if (!(isAdmin||isGestor)){ $("ed-painel").hidden = true; if (pararLista){ pararLista(); pararLista=null; } }
   if (torneio) torneio.atualizarPermissao();
   if (vivoTreino) vivoTreino.tela();
+  if (SEG) SEG.atualizar();
 }
 $("btn-editor").onclick=()=>{ $("acesso").hidden=false; $("form-senha").hidden=true; $("form-editor").hidden=false; $("lg-usuario").focus(); };
 $("lg-cancelar").onclick=fecharAcesso; $("nv-cancelar").onclick=fecharAcesso;
